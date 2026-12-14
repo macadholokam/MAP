@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MAC Adholokam — MSW Journey Map (2025–2027)</title>
 
   <!-- Tailwind CSS -->
@@ -18,13 +18,8 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <style>
-    /* =========================================================================
-       MAC ADHOLOKAM — OBSIDIAN & MOLTEN GOLD DESIGN SYSTEM
-       ========================================================================= */
     :root {
       --bg-obsidian: #090807;
-      --bg-panel: rgba(17, 13, 10, 0.90);
-      --bg-elevated: rgba(28, 21, 15, 0.94);
       --gold-bright: #FFD875;
       --gold-mid: #E89B2D;
       --gold-deep: #8A4512;
@@ -35,6 +30,7 @@
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -52,7 +48,6 @@
       font-family: 'Cinzel', serif;
     }
 
-    /* Subtle radial ambient glow matching the MAC Adholokam logo */
     .adholokam-bg {
       background:
         radial-gradient(circle at 18% 12%, rgba(255, 216, 117, 0.09) 0%, transparent 36%),
@@ -60,13 +55,20 @@
         var(--bg-obsidian);
     }
 
-    /* =========================================================================
-       2D / 3D SATELLITE MAP PERSPECTIVE CONTAINER
-       ========================================================================= */
+    /* Hide scrollbars on horizontal mobile chip bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Responsive Map Stage (Smartphone + Desktop) */
     .map-stage-wrapper {
       position: relative;
       width: 100%;
-      height: 560px;
+      height: clamp(380px, 58dvh, 620px);
       perspective: 1350px;
       overflow: hidden;
       border-radius: 1rem;
@@ -75,12 +77,27 @@
         0 20px 50px rgba(0, 0, 0, 0.8),
         0 0 30px rgba(232, 155, 45, 0.14);
       background: #070605;
+      transition: border-radius 0.25s ease;
     }
 
     @media (min-width: 1024px) {
       .map-stage-wrapper {
         height: 620px;
       }
+    }
+
+    /* Full Screen Overlay Mode (Works on Phones, Desktop & Google Sites Iframes) */
+    .map-stage-wrapper.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      z-index: 9999 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      margin: 0 !important;
     }
 
     .map-tilt-plane {
@@ -93,7 +110,7 @@
     }
 
     .map-stage-wrapper.mode-3d .map-tilt-plane {
-      transform: rotateX(34deg) scale(1.13) translateY(-2.5%);
+      transform: rotateX(32deg) scale(1.13) translateY(-2.5%);
       filter: contrast(1.06) saturate(1.12);
     }
 
@@ -104,30 +121,19 @@
       background: #080706;
     }
 
-    /* Satellite dark-gold grading so real satellite imagery harmonizes with the theme */
     .map-stage-wrapper.satellite-graded .leaflet-tile-pane {
-      filter: brightness(0.76) contrast(1.14) saturate(0.88) sepia(0.24) hue-rotate(-8deg);
-      transition: filter 0.4s ease;
+      filter: brightness(0.78) contrast(1.14) saturate(0.88) sepia(0.22) hue-rotate(-8deg);
     }
 
-    .map-stage-wrapper:not(.satellite-graded) .leaflet-tile-pane {
-      filter: brightness(0.88) contrast(1.08) saturate(0.95);
-      transition: filter 0.4s ease;
-    }
-
-    /* Vignette frame overlay inside map viewport */
     .map-vignette {
       pointer-events: none;
       position: absolute;
       inset: 0;
       z-index: 410;
-      box-shadow: inset 0 0 70px rgba(9, 8, 7, 0.85);
-      border-radius: 1rem;
+      box-shadow: inset 0 0 55px rgba(9, 8, 7, 0.85);
     }
 
-    /* =========================================================================
-       CUSTOM COORDINATE-LOCKED PINS (LEAFLET DIVICON)
-       ========================================================================= */
+    /* Coordinate-locked Custom Pins */
     .adholokam-marker-container {
       background: transparent !important;
       border: none !important;
@@ -140,15 +146,14 @@
       align-items: center;
       transform: translate(-50%, -100%);
       cursor: pointer;
-      transition: transform 0.25s ease, filter 0.25s ease;
+      transition: transform 0.25s ease;
     }
 
     .pin-wrapper:hover {
-      transform: translate(-50%, -106%) scale(1.12);
+      transform: translate(-50%, -106%) scale(1.1);
       z-index: 999 !important;
     }
 
-    /* 3D Extruded Pin Stem & Head */
     .pin-head {
       width: 28px;
       height: 28px;
@@ -157,23 +162,17 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 11px;
-      letter-spacing: 0.02em;
+      font-size: 10px;
       border: 2px solid var(--gold-bright);
-      box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.75),
-        0 0 14px rgba(255, 216, 117, 0.45);
-      position: relative;
-      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 216, 117, 0.45);
     }
 
     .pin-stem {
       width: 3px;
-      height: 11px;
+      height: 10px;
       background: linear-gradient(to bottom, var(--gold-bright), var(--gold-deep));
       border-radius: 0 0 4px 4px;
       margin-top: -1px;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
     }
 
     .pin-shadow {
@@ -185,48 +184,36 @@
       margin-top: 1px;
     }
 
-    /* 3D Mode boosts extrusion height & glow */
     .map-stage-wrapper.mode-3d .pin-stem {
-      height: 22px;
+      height: 20px;
       width: 4px;
-      box-shadow: 0 8px 12px rgba(0, 0, 0, 0.85);
     }
 
     .map-stage-wrapper.mode-3d .pin-head {
-      transform: rotateX(-28deg) scale(1.08);
-      box-shadow:
-        0 12px 20px rgba(0, 0, 0, 0.85),
-        0 0 22px rgba(255, 216, 117, 0.65);
+      transform: rotateX(-26deg) scale(1.06);
     }
 
-    /* Hub Pin (Mar Augusthinose College, Ramapuram) */
+    /* Hub Pin (MAC Ramapuram) */
     .pin-hub .pin-head {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       background: linear-gradient(145deg, #FFF0B8 0%, #FFD875 35%, #E89B2D 75%, #8A4512 100%);
       color: #140D06;
       border: 2.5px solid #FFF5D6;
-      box-shadow:
-        0 0 0 5px rgba(255, 216, 117, 0.22),
-        0 6px 18px rgba(0, 0, 0, 0.85),
-        0 0 26px rgba(255, 216, 117, 0.75);
       animation: hubPulse 2.4s infinite ease-in-out;
     }
 
     .pin-hub .pin-stem {
       width: 4px;
-      height: 15px;
-      background: linear-gradient(to bottom, #FFF0B8, #E89B2D, #6E340A);
+      height: 14px;
     }
 
-    /* Semester 1 Pin */
     .pin-sem1 .pin-head {
       background: linear-gradient(145deg, #2A1E12 0%, #140F0A 100%);
       color: #FFD875;
       border-color: #F3B848;
     }
 
-    /* Semester 2 Pin */
     .pin-sem2 .pin-head {
       background: linear-gradient(145deg, #3A220E 0%, #180E07 100%);
       color: #FFE49E;
@@ -237,13 +224,12 @@
       margin-top: 3px;
       padding: 2px 7px;
       border-radius: 9999px;
-      background: rgba(9, 8, 7, 0.88);
+      background: rgba(9, 8, 7, 0.9);
       border: 1px solid rgba(255, 216, 117, 0.35);
       color: #F8F2E4;
       font-size: 10px;
       font-weight: 600;
       white-space: nowrap;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
       pointer-events: none;
     }
 
@@ -252,232 +238,217 @@
       border-color: #FFD875;
       color: #FFE9A8;
       font-weight: 700;
-      font-size: 11px;
     }
 
     @keyframes hubPulse {
       0%, 100% {
-        box-shadow:
-          0 0 0 4px rgba(255, 216, 117, 0.20),
-          0 6px 18px rgba(0, 0, 0, 0.85),
-          0 0 22px rgba(255, 216, 117, 0.65);
+        box-shadow: 0 0 0 4px rgba(255, 216, 117, 0.22), 0 6px 18px rgba(0, 0, 0, 0.85), 0 0 22px rgba(255, 216, 117, 0.65);
       }
       50% {
-        box-shadow:
-          0 0 0 11px rgba(255, 216, 117, 0.04),
-          0 8px 22px rgba(0, 0, 0, 0.9),
-          0 0 34px rgba(255, 216, 117, 0.9);
+        box-shadow: 0 0 0 11px rgba(255, 216, 117, 0.04), 0 8px 22px rgba(0, 0, 0, 0.9), 0 0 34px rgba(255, 216, 117, 0.9);
       }
     }
 
-    /* Gold Button & Pill Styling */
+    /* Buttons */
     .btn-gold {
       background: linear-gradient(135deg, #FFD875 0%, #E89B2D 55%, #A85718 100%);
       color: #130C05;
       font-weight: 700;
       border: 1px solid rgba(255, 236, 179, 0.65);
       box-shadow: 0 4px 16px rgba(232, 155, 45, 0.28);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .btn-gold:hover {
       transform: translateY(-1px);
-      filter: brightness(1.06);
       box-shadow: 0 6px 22px rgba(255, 216, 117, 0.42);
     }
 
-    .btn-gold:active {
-      transform: translateY(0);
-    }
-
     .btn-obsidian {
-      background: rgba(20, 15, 11, 0.88);
+      background: rgba(20, 15, 11, 0.92);
       color: var(--text-main);
-      border: 1px solid rgba(232, 155, 45, 0.34);
+      border: 1px solid rgba(232, 155, 45, 0.36);
+      text-decoration: none;
       transition: all 0.2s ease;
     }
 
     .btn-obsidian:hover,
     .btn-obsidian.active {
       border-color: var(--gold-bright);
-      background: rgba(52, 35, 16, 0.85);
+      background: rgba(52, 35, 16, 0.9);
       color: var(--gold-bright);
-      box-shadow: 0 0 16px rgba(232, 155, 45, 0.22);
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #090807;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #4A2D12;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #E89B2D;
+    /* Move Leaflet zoom controls to bottom-right so they never overlap floating HUD on mobile */
+    .leaflet-top.leaflet-left {
+      top: auto !important;
+      left: auto !important;
+      bottom: 44px !important;
+      right: 10px !important;
     }
 
-    /* Leaflet Popup Dark Gold Override */
-    .leaflet-popup-content-wrapper,
-    .leaflet-popup-tip {
-      background: rgba(16, 12, 9, 0.96) !important;
-      color: #F8F2E4 !important;
-      border: 1px solid rgba(255, 216, 117, 0.45) !important;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85) !important;
-    }
-
-    .leaflet-container a.leaflet-popup-close-button {
+    .leaflet-control-zoom a {
+      background: rgba(16, 12, 9, 0.92) !important;
       color: #FFD875 !important;
+      border-color: rgba(232, 155, 45, 0.4) !important;
     }
   </style>
 </head>
 <body class="adholokam-bg min-h-screen flex flex-col">
 
-  <!-- =========================================================================
-       TOP HEADER BAR
-       ========================================================================= -->
-  <header class="w-full border-b border-amber-500/25 bg-[#090807]/90 backdrop-blur-md sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFD875] via-[#E89B2D] to-[#8A4512] p-[1.5px] shadow-lg shadow-amber-500/20">
-          <div class="w-full h-full rounded-[10px] bg-[#0B0806] flex items-center justify-center font-display font-extrabold text-[#FFD875] text-sm tracking-wider">
+  <!-- TOP HEADER -->
+  <header class="w-full border-b border-amber-500/25 bg-[#090807]/95 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#FFD875] via-[#E89B2D] to-[#8A4512] p-[1.5px]">
+          <div class="w-full h-full rounded-[10px] bg-[#0B0806] flex items-center justify-center font-display font-extrabold text-[#FFD875] text-xs sm:text-sm">
             MAC
           </div>
         </div>
-        <div>
-          <h1 class="font-display text-lg sm:text-xl font-bold tracking-wide bg-gradient-to-r from-[#FFF0B8] via-[#FFD875] to-[#E89B2D] bg-clip-text text-transparent">
-            MAC ADHOLOKAM — MSW JOURNEY MAP
+        <div class="truncate">
+          <h1 class="font-display text-sm sm:text-xl font-bold tracking-wide bg-gradient-to-r from-[#FFF0B8] via-[#FFD875] to-[#E89B2D] bg-clip-text text-transparent truncate">
+            MAC ADHOLOKAM — MSW MAP
           </h1>
-          <p class="text-xs text-[#C7B89B]">
-            2025–2027 Batch • Observation Visits &amp; Field Exposure Across Kerala
+          <p class="text-[11px] sm:text-xs text-[#C7B89B] truncate">
+            2025–2027 Batch • Kerala Field &amp; Observation Visits
           </p>
         </div>
       </div>
 
-      <!-- View Mode (2D Default / 3D Toggle) & Reset Controls -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Controls: 2D/3D Toggle + Full Screen + Reset -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto justify-end">
         <button
           id="toggle3DBtn"
           type="button"
-          class="btn-obsidian px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer"
+          class="btn-obsidian px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[38px]"
           aria-pressed="false"
         >
-          <span id="viewModeBadge" class="inline-block w-2 h-2 rounded-full bg-[#FFD875]"></span>
-          <span id="viewModeLabel">Switch to 3D View</span>
+          <span class="inline-block w-2 h-2 rounded-full bg-[#FFD875]"></span>
+          <span id="viewModeLabel">3D View</span>
+        </button>
+
+        <button
+          id="fullscreenHeaderBtn"
+          type="button"
+          class="btn-gold px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer min-h-[38px]"
+        >
+          <span id="fsHeaderIcon">⛶</span>
+          <span id="fsHeaderLabel">Full Screen</span>
         </button>
 
         <button
           id="resetViewBtn"
           type="button"
-          class="btn-obsidian px-3 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer"
-          title="Center map on Kerala & MAC Ramapuram"
+          class="btn-obsidian px-3 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-[38px]"
         >
-          Reset Map
+          Reset
         </button>
       </div>
     </div>
   </header>
 
-  <!-- =========================================================================
-       MAIN CONTENT GRID: INTERACTIVE SATELLITE MAP + DETAILS / VISITS PANEL
-       ========================================================================= -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
 
-    <!-- Filter & Visited Districts Quick-Jump Bar -->
-    <section class="rounded-2xl border border-amber-500/25 bg-[#120D09]/85 backdrop-blur-md p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
-      <!-- Semester Filter Pills -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs uppercase tracking-wider text-[#C7B89B] font-semibold mr-1">Semester:</span>
-        <button type="button" data-sem="ALL" class="sem-filter-btn btn-obsidian active px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">
-          All Visits (11)
+    <!-- Mobile-Scrollable Semester & District Quick-Jump Bar -->
+    <section class="rounded-2xl border border-amber-500/25 bg-[#120D09]/90 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Filter:</span>
+        <button type="button" data-sem="ALL" class="sem-filter-btn btn-obsidian active shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
+          All (11)
         </button>
-        <button type="button" data-sem="SEM1" class="sem-filter-btn btn-obsidian px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">
+        <button type="button" data-sem="SEM1" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
           Sem 1 OV (5)
         </button>
-        <button type="button" data-sem="SEM2" class="sem-filter-btn btn-obsidian px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">
+        <button type="button" data-sem="SEM2" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
           Sem 2 Visits (5)
         </button>
       </div>
 
-      <!-- Visited Districts Quick Jump -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs uppercase tracking-wider text-[#C7B89B] font-semibold mr-1">Visited Districts:</span>
-        <button type="button" data-district="Kottayam" class="district-jump-btn btn-obsidian px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Districts:</span>
+        <button type="button" data-district="Kottayam" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
           <span class="w-2 h-2 rounded-full bg-[#FFD875]"></span>
-          Kottayam (Hub &amp; OV)
+          Kottayam (Hub)
         </button>
-        <button type="button" data-district="Idukki" class="district-jump-btn btn-obsidian px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button type="button" data-district="Idukki" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
           <span class="w-2 h-2 rounded-full bg-[#E89B2D]"></span>
           Idukki (Kumily)
         </button>
-        <button type="button" data-district="Kozhikode" class="district-jump-btn btn-obsidian px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button type="button" data-district="Kozhikode" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
           <span class="w-2 h-2 rounded-full bg-[#FFB84D]"></span>
-          Kozhikode (Sem 2)
+          Kozhikode
         </button>
       </div>
     </section>
 
-    <!-- Map + Inspector Panel -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Map + Inspector Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-      <!-- LEFT 8 COLS: INTERACTIVE SATELLITE MAP STAGE -->
-      <div class="lg:col-span-8 flex flex-col gap-3">
+      <!-- MAP STAGE -->
+      <div class="lg:col-span-8 flex flex-col gap-2.5">
         <div id="mapStage" class="map-stage-wrapper satellite-graded">
           <div id="mapTiltPlane" class="map-tilt-plane">
             <div id="keralaMap"></div>
           </div>
           <div class="map-vignette"></div>
 
-          <!-- Top-Left Floating Legend -->
-          <div class="absolute top-3 left-3 z-[420] rounded-xl bg-[#0D0A07]/90 border border-amber-500/35 px-3 py-2 text-[11px] backdrop-blur-md shadow-xl">
-            <div class="font-display font-bold text-[#FFD875] tracking-wider uppercase mb-1.5">Legend</div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="w-3 h-3 rounded-full bg-gradient-to-br from-[#FFF0B8] to-[#E89B2D] border border-white/80 inline-block"></span>
-              <span>MAC Ramapuram (Main Hub)</span>
+          <!-- Top-Left Compact Legend (Collapsible on Small Phones) -->
+          <div class="absolute top-2.5 left-2.5 z-[420] rounded-xl bg-[#0D0A07]/90 border border-amber-500/35 px-2.5 py-2 text-[10px] sm:text-[11px] backdrop-blur-md shadow-xl max-w-[190px] sm:max-w-none">
+            <div class="font-display font-bold text-[#FFD875] tracking-wider uppercase mb-1">Legend</div>
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#FFF0B8] to-[#E89B2D] border border-white/80 shrink-0"></span>
+              <span class="truncate">MAC Ramapuram (Hub)</span>
             </div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="w-3 h-3 rounded-full bg-[#1C140C] border-2 border-[#F3B848] inline-block"></span>
-              <span>Semester 1 Observation Visit</span>
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#1C140C] border-2 border-[#F3B848] shrink-0"></span>
+              <span class="truncate">Sem 1 Observation Visit</span>
             </div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="w-3 h-3 rounded-full bg-[#2A180B] border-2 border-[#E89B2D] inline-block"></span>
-              <span>Semester 2 Institutional Visit</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#2A180B] border-2 border-[#E89B2D] shrink-0"></span>
+              <span class="truncate">Sem 2 Kozhikode Visit</span>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="w-3 h-2 rounded-sm bg-[#FFD875]/35 border border-[#FFD875]/70 inline-block"></span>
-              <span>Highlighted Visited District</span>
-            </div>
+          </div>
+
+          <!-- Top-Right Full Screen & 3D Floating Controls inside Map -->
+          <div class="absolute top-2.5 right-2.5 z-[420] flex items-center gap-1.5">
+            <button
+              id="mapFloating3DBtn"
+              type="button"
+              class="btn-obsidian px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer shadow-lg min-h-[34px]"
+            >
+              2D / 3D
+            </button>
+            <button
+              id="fullscreenMapBtn"
+              type="button"
+              class="btn-gold px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer shadow-lg min-h-[34px]"
+            >
+              ⛶ Full Screen
+            </button>
           </div>
 
           <!-- Bottom-Left Live Status Pill -->
-          <div id="mapStatusPill" class="absolute bottom-3 left-3 z-[420] rounded-full bg-[#0D0A07]/90 border border-amber-500/30 px-3.5 py-1.5 text-[11px] text-[#E8D5A7] backdrop-blur-md shadow-lg">
-            Mode: <strong class="text-[#FFD875]">2D Satellite</strong> • Pins locked to coordinates
+          <div id="mapStatusPill" class="absolute bottom-2.5 left-2.5 z-[420] rounded-full bg-[#0D0A07]/90 border border-amber-500/30 px-3 py-1 text-[10px] sm:text-[11px] text-[#E8D5A7] backdrop-blur-md">
+            Mode: <strong class="text-[#FFD875]">2D Satellite</strong>
           </div>
         </div>
-
-        <!-- Subtle Helper Note for Google Sites / GitHub Embedding -->
-        <p class="text-xs text-[#B5A588] px-1">
-          Tip: Click <strong class="text-[#FFD875]">MAC Ramapuram</strong> at the center for <em>College Days</em> or <em>Programmes Conducted (2025–2027)</em>, click <strong class="text-[#FFD875]">VOSARD, Kumily</strong> to open Kumily memories, or click any <strong class="text-[#FFD875]">Kozhikode</strong> visit to open Kozhikode memories.
-        </p>
       </div>
 
-      <!-- RIGHT 4 COLS: SELECTED PLACE / HUB INSPECTOR & VISIT DIRECTORY -->
+      <!-- DETAILS & VISITED LOCATIONS PANEL -->
       <aside class="lg:col-span-4 flex flex-col gap-4">
 
-        <!-- Active Selection Card -->
-        <div id="inspectorCard" class="rounded-2xl border border-amber-500/35 bg-[#130E0A]/92 backdrop-blur-md p-4 sm:p-5 shadow-2xl">
+        <!-- Active Pin Details Card -->
+        <div id="inspectorCard" class="rounded-2xl border border-amber-500/35 bg-[#130E0A]/95 p-4 sm:p-5 shadow-2xl">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span id="inspectorBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-[#FFD875] border border-amber-400/40">
+            <span id="inspectorBadge" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-[#FFD875] border border-amber-400/40">
               Main / Center Hub
             </span>
             <span id="inspectorDistrict" class="text-xs font-medium text-[#C7B89B]">Kottayam District</span>
           </div>
 
-          <h2 id="inspectorTitle" class="font-display text-lg sm:text-xl font-bold text-[#FFE7A3] leading-snug">
+          <h2 id="inspectorTitle" class="font-display text-base sm:text-xl font-bold text-[#FFE7A3] leading-snug">
             Mar Augusthinose College, Ramapuram
           </h2>
 
@@ -485,113 +456,110 @@
             9.8058° N, 76.6256° E
           </p>
 
-          <p id="inspectorDesc" class="text-xs sm:text-sm text-[#E5D9C1] mt-3 leading-relaxed">
+          <p id="inspectorDesc" class="text-xs sm:text-sm text-[#E5D9C1] mt-2.5 leading-relaxed">
             Our central campus hub in Ramapuram, Kottayam. Select an option below to explore College Days or Programmes Conducted between 2025 – 2027.
           </p>
 
-          <!-- Dynamic Action Area (Hub Choice Buttons OR Direct Gallery Link) -->
+          <!-- Direct Top-Level Links (Works cleanly in Google Sites & Mobile) -->
           <div id="inspectorActions" class="mt-4 flex flex-col gap-2.5">
-            <button
-              type="button"
-              onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/college-days')"
-              class="btn-gold w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between cursor-pointer"
+            <a
+              href="https://sites.google.com/view/macadholokam/memories/college-days"
+              target="_top"
+              rel="noopener"
+              onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/college-days'); return false;"
+              class="btn-gold w-full py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between min-h-[42px]"
             >
               <span>1. College Days</span>
               <span>↗</span>
-            </button>
-            <button
-              type="button"
-              onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/programmes')"
-              class="btn-obsidian w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between cursor-pointer"
+            </a>
+            <a
+              href="https://sites.google.com/view/macadholokam/memories/programmes"
+              target="_top"
+              rel="noopener"
+              onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/programmes'); return false;"
+              class="btn-obsidian w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between min-h-[42px]"
             >
               <span>2. Programmes Conducted (2025 – 2027)</span>
               <span>↗</span>
-            </button>
+            </a>
           </div>
         </div>
 
-        <!-- Scrollable Visited Places List -->
-        <div class="rounded-2xl border border-amber-500/25 bg-[#110C09]/90 backdrop-blur-md p-4">
+        <!-- Visited Places Directory -->
+        <div class="rounded-2xl border border-amber-500/25 bg-[#110C09]/92 p-4">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-display text-sm font-bold text-[#FFD875] tracking-wider uppercase">
+            <h3 class="font-display text-xs sm:text-sm font-bold text-[#FFD875] tracking-wider uppercase">
               Visited Locations &amp; Hub
             </h3>
             <span id="placesCountLabel" class="text-[11px] text-[#C7B89B]">11 pins</span>
           </div>
-          <div id="placesList" class="flex flex-col gap-2 max-h-[340px] overflow-y-auto pr-1"></div>
+          <div id="placesList" class="flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1"></div>
         </div>
       </aside>
     </div>
   </main>
 
-  <!-- =========================================================================
-       CENTER HUB MODAL (POPUP WHEN CLICKING MAR AUGUSTHINOSE COLLEGE, RAMAPURAM)
-       ========================================================================= -->
+  <!-- CENTER HUB MODAL (MAR AUGUSTHINOSE COLLEGE, RAMAPURAM) -->
   <div
     id="hubModal"
-    class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+    class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="hubModalTitle"
   >
-    <div class="w-full max-w-md rounded-2xl border border-[#FFD875]/50 bg-gradient-to-b from-[#1C140D] to-[#0B0806] p-6 shadow-2xl shadow-amber-500/20">
+    <div class="w-full max-w-md rounded-2xl border border-[#FFD875]/50 bg-gradient-to-b from-[#1C140D] to-[#0B0806] p-5 sm:p-6 shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span class="text-[11px] uppercase tracking-widest font-bold text-[#FFD875]">Central Campus Hub</span>
-          <h3 id="hubModalTitle" class="font-display text-xl font-bold text-[#FFF0C2] mt-1">
+          <h3 class="font-display text-lg sm:text-xl font-bold text-[#FFF0C2] mt-1">
             Mar Augusthinose College, Ramapuram
           </h3>
         </div>
         <button
           id="closeHubModalBtn"
           type="button"
-          class="text-[#C7B89B] hover:text-[#FFD875] text-lg font-bold px-2 py-1 rounded-lg cursor-pointer"
-          aria-label="Close modal"
+          class="text-[#C7B89B] hover:text-[#FFD875] text-lg font-bold px-2.5 py-1 rounded-lg cursor-pointer"
+          aria-label="Close"
         >
           ✕
         </button>
       </div>
 
       <p class="text-xs sm:text-sm text-[#DDD0B6] mt-3 leading-relaxed">
-        Choose what you would like to explore from our campus hub (2025 – 2027):
+        Select where you want to go from our campus hub (2025 – 2027):
       </p>
 
       <div class="mt-5 flex flex-col gap-3">
-        <button
-          type="button"
-          onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/college-days')"
-          class="btn-gold w-full py-3 px-4 rounded-xl text-sm flex items-center justify-between cursor-pointer"
+        <a
+          href="https://sites.google.com/view/macadholokam/memories/college-days"
+          target="_top"
+          rel="noopener"
+          onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/college-days'); return false;"
+          class="btn-gold w-full py-3 px-4 rounded-xl text-sm flex items-center justify-between min-h-[44px]"
         >
           <span>1. College Days</span>
-          <span class="font-bold">Open Page ↗</span>
-        </button>
+          <span class="font-bold">Open ↗</span>
+        </a>
 
-        <button
-          type="button"
-          onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/programmes')"
-          class="btn-obsidian w-full py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-between cursor-pointer"
+        <a
+          href="https://sites.google.com/view/macadholokam/memories/programmes"
+          target="_top"
+          rel="noopener"
+          onclick="navigateTop('https://sites.google.com/view/macadholokam/memories/programmes'); return false;"
+          class="btn-obsidian w-full py-3 px-4 rounded-xl text-sm font-semibold flex items-center justify-between min-h-[44px]"
         >
           <span>2. Programmes Conducted (2025 – 2027)</span>
-          <span class="text-[#FFD875]">Open Page ↗</span>
-        </button>
+          <span class="text-[#FFD875]">Open ↗</span>
+        </a>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================================
-       APPLICATION DATA & INTERACTIVE SATELLITE MAP LOGIC
-       ========================================================================= -->
   <script>
-    // URLs provided by user
     const URL_COLLEGE_DAYS = "https://sites.google.com/view/macadholokam/memories/college-days";
     const URL_PROGRAMMES_2025_2027 = "https://sites.google.com/view/macadholokam/memories/programmes";
     const URL_KUMALY_MEMORIES = "https://sites.google.com/view/macadholokam/memories/kumaly";
     const URL_KOZHIKODE_MEMORIES = "https://sites.google.com/view/macadholokam/memories/kozhikode";
 
-    /**
-     * Navigates the top-level page so Google Sites / GitHub embeds transition cleanly.
-     * Falls back to opening a new tab if sandboxed iframes restrict top navigation.
-     */
     function navigateTop(url) {
       try {
         if (window.top && window.top !== window.self) {
@@ -604,13 +572,11 @@
       }
     }
 
-    // Locations dataset: Center Hub + Sem 1 OV (5) + Sem 2 Visits (5)
     const LOCATIONS = [
       {
         id: "mac-ramapuram",
         name: "Mar Augusthinose College, Ramapuram",
         shortLabel: "MAC Ramapuram (Hub)",
-        category: "HUB",
         semester: "HUB",
         badgeText: "Main / Center Hub",
         district: "Kottayam",
@@ -619,12 +585,10 @@
         description: "Our central MSW campus hub in Ramapuram. Click to choose between College Days or Programmes Conducted (2025 – 2027).",
         isHub: true
       },
-      // --- SEMESTER 1 OBSERVATION VISITS (OV) ---
       {
         id: "adarrt-pala",
         name: "ADARRT Pala",
         shortLabel: "ADARRT Pala",
-        category: "SEM1",
         semester: "SEM1",
         badgeText: "Semester 1 • Observation Visit",
         district: "Kottayam",
@@ -638,13 +602,12 @@
         id: "archana-ettumanoor",
         name: "Archana Women's Center, Ettumanoor",
         shortLabel: "Archana Women's Center",
-        category: "SEM1",
         semester: "SEM1",
         badgeText: "Semester 1 • Observation Visit",
         district: "Kottayam",
         districtLabel: "Ettumanoor, Kottayam",
         coords: [9.6712, 76.5576],
-        description: "First semester Observation Visit (OV) at Archana Women's Center, Ettumanoor—observing women empowerment initiatives, support systems, and community programs.",
+        description: "First semester Observation Visit (OV) at Archana Women's Center, Ettumanoor—observing women empowerment initiatives and community programs.",
         galleryUrl: null,
         galleryLabel: "Sem 1 OV • Ettumanoor, Kottayam"
       },
@@ -652,13 +615,12 @@
         id: "mariyasadanam-pala",
         name: "Mariyasadanam, Pala",
         shortLabel: "Mariyasadanam, Pala",
-        category: "SEM1",
         semester: "SEM1",
         badgeText: "Semester 1 • Observation Visit",
         district: "Kottayam",
         districtLabel: "Pala, Kottayam",
         coords: [9.7145, 76.6895],
-        description: "First semester Observation Visit (OV) at Mariyasadanam, Pala—gaining practical insight into residential care, welfare services, and social support work.",
+        description: "First semester Observation Visit (OV) at Mariyasadanam, Pala—gaining practical insight into residential care and social support work.",
         galleryUrl: null,
         galleryLabel: "Sem 1 OV • Pala, Kottayam"
       },
@@ -666,13 +628,12 @@
         id: "shanthinilayam-anthinad",
         name: "Shanthinilayam Special School, Anthinad",
         shortLabel: "Shanthinilayam, Anthinad",
-        category: "SEM1",
         semester: "SEM1",
         badgeText: "Semester 1 • Observation Visit",
         district: "Kottayam",
-        districtLabel: "Anthinad, Kottayam District",
+        districtLabel: "Anthinad, Kottayam",
         coords: [9.7495, 76.7265],
-        description: "First semester Observation Visit (OV) at Shanthinilayam Special School in Anthinad, Kottayam district—observing special education, care methodologies, and inclusive support.",
+        description: "First semester Observation Visit (OV) at Shanthinilayam Special School in Anthinad, Kottayam district—observing special education and inclusive support.",
         galleryUrl: null,
         galleryLabel: "Sem 1 OV • Anthinad, Kottayam"
       },
@@ -680,24 +641,20 @@
         id: "vosard-kumily",
         name: "VOSARD, Kumily (Kumaly)",
         shortLabel: "VOSARD, Kumily",
-        category: "SEM1",
         semester: "SEM1",
         badgeText: "Semester 1 • Observation Visit",
         district: "Idukki",
         districtLabel: "Kumily / Kumaly, Idukki",
         coords: [9.6036, 77.1615],
-        description: "First semester Observation Visit (OV) at VOSARD in Kumily (Kumaly). Click below to view Kumily memories on MAC Adholokam.",
+        description: "First semester Observation Visit (OV) at VOSARD in Kumily (Kumaly). Opens Kumily memories on MAC Adholokam.",
         galleryUrl: URL_KUMALY_MEMORIES,
         galleryLabel: "Open Kumily Memories",
         autoForwardUrl: URL_KUMALY_MEMORIES
       },
-
-      // --- SECOND SEMESTER VISITS (KOZHIKODE) ---
       {
         id: "ipm-kozhikode",
         name: "Institute of Palliative Medicine, Kozhikode",
         shortLabel: "IPM Kozhikode",
-        category: "SEM2",
         semester: "SEM2",
         badgeText: "Semester 2 • Kozhikode Visit",
         district: "Kozhikode",
@@ -712,7 +669,6 @@
         id: "imhans-kozhikode",
         name: "Institute of Mental Health and Neurosciences (IMHANS), Kozhikode",
         shortLabel: "IMHANS Kozhikode",
-        category: "SEM2",
         semester: "SEM2",
         badgeText: "Semester 2 • Kozhikode Visit",
         district: "Kozhikode",
@@ -727,7 +683,6 @@
         id: "crc-kozhikode",
         name: "Composite Regional Centre (CRC-Kozhikode)",
         shortLabel: "CRC Kozhikode",
-        category: "SEM2",
         semester: "SEM2",
         badgeText: "Semester 2 • Kozhikode Visit",
         district: "Kozhikode",
@@ -742,13 +697,12 @@
         id: "free-birds-calicut",
         name: "Free Birds (Open Shelter Home for Boys), Calicut",
         shortLabel: "Free Birds, Calicut",
-        category: "SEM2",
         semester: "SEM2",
         badgeText: "Semester 2 • Kozhikode Visit",
         district: "Kozhikode",
         districtLabel: "Calicut / Kozhikode",
         coords: [11.2515, 75.7745],
-        description: "Second semester visit to Free Birds (Open Shelter Home for Boys) in Calicut / Kozhikode—learning about child protection, shelter care, and youth guidance.",
+        description: "Second semester visit to Free Birds (Open Shelter Home for Boys) in Calicut / Kozhikode—learning about child protection and youth guidance.",
         galleryUrl: URL_KOZHIKODE_MEMORIES,
         galleryLabel: "Open Kozhikode Memories",
         autoForwardUrl: URL_KOZHIKODE_MEMORIES
@@ -757,72 +711,45 @@
         id: "udayam-kozhikode",
         name: "Udayam | Home for Transition, Kozhikode",
         shortLabel: "Udayam Transition Home",
-        category: "SEM2",
         semester: "SEM2",
         badgeText: "Semester 2 • Kozhikode Visit",
         district: "Kozhikode",
         districtLabel: "Kozhikode District",
         coords: [11.2650, 75.7685],
-        description: "Second semester visit to Udayam | Home for Transition, Kozhikode—observing transitional support, reintegration, and holistic care practices.",
+        description: "Second semester visit to Udayam | Home for Transition, Kozhikode—observing transitional support, reintegration, and holistic care.",
         galleryUrl: URL_KOZHIKODE_MEMORIES,
         galleryLabel: "Open Kozhikode Memories",
         autoForwardUrl: URL_KOZHIKODE_MEMORIES
       }
     ];
 
-    /**
-     * Approximate stylized polygons for the visited districts (Kottayam, Idukki, Kozhikode)
-     * so they are slightly and cleanly highlighted on the map with warm gold tint.
-     */
     const VISITED_DISTRICT_POLYGONS = [
       {
         district: "Kozhikode",
-        name: "Kozhikode District (Sem 2 Visits)",
         color: "#FFD875",
         fillColor: "#E89B2D",
-        coords: [
-          [11.63, 75.56],
-          [11.67, 75.86],
-          [11.49, 76.02],
-          [11.24, 75.94],
-          [11.15, 75.77],
-          [11.34, 75.63]
-        ]
+        coords: [[11.63, 75.56], [11.67, 75.86], [11.49, 76.02], [11.24, 75.94], [11.15, 75.77], [11.34, 75.63]]
       },
       {
         district: "Kottayam",
-        name: "Kottayam District (MAC Hub & Sem 1 OV)",
         color: "#FFD875",
         fillColor: "#FFD875",
-        coords: [
-          [9.87, 76.47],
-          [9.86, 76.86],
-          [9.56, 76.88],
-          [9.45, 76.55],
-          [9.62, 76.39]
-        ]
+        coords: [[9.87, 76.47], [9.86, 76.86], [9.56, 76.88], [9.45, 76.55], [9.62, 76.39]]
       },
       {
         district: "Idukki",
-        name: "Idukki District (Kumily / VOSARD)",
         color: "#E89B2D",
         fillColor: "#E89B2D",
-        coords: [
-          [10.22, 76.88],
-          [10.16, 77.26],
-          [9.53, 77.25],
-          [9.48, 76.92],
-          [9.85, 76.85]
-        ]
+        coords: [[10.22, 76.88], [10.16, 77.26], [9.53, 77.25], [9.48, 76.92], [9.85, 76.85]]
       }
     ];
 
     let map;
     let is3DMode = false;
+    let isFullScreen = false;
     let activeSemester = "ALL";
     let selectedLocationId = "mac-ramapuram";
     const markerEntries = [];
-    const districtLayers = {};
 
     function initMap() {
       map = L.map("keralaMap", {
@@ -833,32 +760,22 @@
         zoomControl: true
       });
 
-      // Satellite imagery layer (Esri World Imagery) with OSM fallback
       const satelliteLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        {
-          attribution: "Tiles &copy; Esri | MAC Adholokam MSW Map",
-          maxZoom: 18
-        }
+        { attribution: "Tiles &copy; Esri | MAC Adholokam", maxZoom: 18 }
       );
 
       const fallbackOsmLayer = L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 18
-        }
+        { attribution: "&copy; OpenStreetMap", maxZoom: 18 }
       );
 
       satelliteLayer.on("tileerror", () => {
-        if (!map.hasLayer(fallbackOsmLayer)) {
-          fallbackOsmLayer.addTo(map);
-        }
+        if (!map.hasLayer(fallbackOsmLayer)) fallbackOsmLayer.addTo(map);
       });
 
       satelliteLayer.addTo(map);
 
-      // Slightly highlight visited districts (Kottayam, Idukki, Kozhikode)
       VISITED_DISTRICT_POLYGONS.forEach((poly) => {
         const layer = L.polygon(poly.coords, {
           color: poly.color,
@@ -869,65 +786,25 @@
           fillOpacity: 0.14
         }).addTo(map);
 
-        layer.on("click", () => {
-          focusDistrict(poly.district);
-        });
-
-        layer.on("mouseover", () => {
-          layer.setStyle({ fillOpacity: 0.25, weight: 2.4 });
-        });
-
-        layer.on("mouseout", () => {
-          layer.setStyle({ fillOpacity: 0.14, weight: 1.8 });
-        });
-
-        districtLayers[poly.district] = layer;
+        layer.on("click", () => focusDistrict(poly.district));
       });
 
-      // Route path connecting Sem 1 (Kottayam -> Kumily) and Hub
-      const sem1Route = [
-        [9.8058, 76.6256], // MAC Ramapuram
-        [9.7495, 76.7265], // Anthinad
-        [9.7082, 76.6836], // Pala
-        [9.6712, 76.5576], // Ettumanoor
-        [9.6036, 77.1615]  // Kumily
-      ];
-      L.polyline(sem1Route, {
-        color: "#FFD875",
-        weight: 2,
-        opacity: 0.45,
-        dashArray: "6 8"
-      }).addTo(map);
+      L.polyline([
+        [9.8058, 76.6256], [9.7495, 76.7265], [9.7082, 76.6836], [9.6712, 76.5576], [9.6036, 77.1615]
+      ], { color: "#FFD875", weight: 2, opacity: 0.45, dashArray: "6 8" }).addTo(map);
 
-      // Route path connecting Kozhikode cluster
-      const kozhikodeRoute = [
-        [11.2810, 75.7890], // CRC
-        [11.2735, 75.8025], // IMHANS
-        [11.2650, 75.7685], // Udayam
-        [11.2588, 75.7804], // IPM
-        [11.2515, 75.7745]  // Free Birds
-      ];
-      L.polyline(kozhikodeRoute, {
-        color: "#E89B2D",
-        weight: 2,
-        opacity: 0.55,
-        dashArray: "4 6"
-      }).addTo(map);
+      L.polyline([
+        [11.2810, 75.7890], [11.2735, 75.8025], [11.2650, 75.7685], [11.2588, 75.7804], [11.2515, 75.7745]
+      ], { color: "#E89B2D", weight: 2, opacity: 0.55, dashArray: "4 6" }).addTo(map);
 
-      // Create coordinate-locked custom markers for every location
       LOCATIONS.forEach((loc, idx) => {
-        const extraClass = loc.isHub
-          ? "pin-hub"
-          : loc.semester === "SEM1"
-          ? "pin-sem1"
-          : "pin-sem2";
-
+        const extraClass = loc.isHub ? "pin-hub" : loc.semester === "SEM1" ? "pin-sem1" : "pin-sem2";
         const badgeContent = loc.isHub ? "MAC" : (idx < 6 ? `S1-${idx}` : `S2-${idx - 5}`);
 
         const icon = L.divIcon({
           className: "adholokam-marker-container",
           html: `
-            <div class="pin-wrapper ${extraClass}" data-pin-id="${loc.id}">
+            <div class="pin-wrapper ${extraClass}">
               <div class="pin-head">${badgeContent}</div>
               <div class="pin-stem"></div>
               <div class="pin-shadow"></div>
@@ -943,10 +820,7 @@
           zIndexOffset: loc.isHub ? 600 : 200
         }).addTo(map);
 
-        marker.on("click", () => {
-          handleLocationClick(loc);
-        });
-
+        marker.on("click", () => handleLocationClick(loc));
         markerEntries.push({ loc, marker });
       });
 
@@ -958,67 +832,39 @@
       selectedLocationId = loc.id;
       updateInspector(loc);
       renderPlacesList();
-
-      map.flyTo(loc.coords, loc.district === "Kozhikode" ? 13 : 11, {
-        duration: 0.75
-      });
+      map.flyTo(loc.coords, loc.district === "Kozhikode" ? 13 : 11, { duration: 0.7 });
 
       if (loc.isHub) {
         openHubModal();
         return;
       }
-
-      // Specific forwarding rules requested:
-      // - Kumily / VOSARD -> https://sites.google.com/view/macadholokam/memories/kumaly
-      // - Kozhikode visits -> https://sites.google.com/view/macadholokam/memories/kozhikode
       if (loc.autoForwardUrl) {
         navigateTop(loc.autoForwardUrl);
       }
     }
 
     function updateInspector(loc) {
-      const badgeEl = document.getElementById("inspectorBadge");
-      const districtEl = document.getElementById("inspectorDistrict");
-      const titleEl = document.getElementById("inspectorTitle");
-      const coordsEl = document.getElementById("inspectorCoords");
-      const descEl = document.getElementById("inspectorDesc");
+      document.getElementById("inspectorBadge").textContent = loc.badgeText;
+      document.getElementById("inspectorDistrict").textContent = loc.districtLabel;
+      document.getElementById("inspectorTitle").textContent = loc.name;
+      document.getElementById("inspectorCoords").textContent = `${loc.coords[0].toFixed(4)}° N, ${loc.coords[1].toFixed(4)}° E`;
+      document.getElementById("inspectorDesc").textContent = loc.description;
+
       const actionsEl = document.getElementById("inspectorActions");
-
-      badgeEl.textContent = loc.badgeText;
-      districtEl.textContent = loc.districtLabel;
-      titleEl.textContent = loc.name;
-      coordsEl.textContent = `${loc.coords[0].toFixed(4)}° N, ${loc.coords[1].toFixed(4)}° E`;
-      descEl.textContent = loc.description;
-
       if (loc.isHub) {
         actionsEl.innerHTML = `
-          <button
-            type="button"
-            onclick="navigateTop('${URL_COLLEGE_DAYS}')"
-            class="btn-gold w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between cursor-pointer"
-          >
-            <span>1. College Days</span>
-            <span>↗</span>
-          </button>
-          <button
-            type="button"
-            onclick="navigateTop('${URL_PROGRAMMES_2025_2027}')"
-            class="btn-obsidian w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between cursor-pointer"
-          >
-            <span>2. Programmes Conducted (2025 – 2027)</span>
-            <span>↗</span>
-          </button>
+          <a href="${URL_COLLEGE_DAYS}" target="_top" rel="noopener" onclick="navigateTop('${URL_COLLEGE_DAYS}'); return false;" class="btn-gold w-full py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between min-h-[42px]">
+            <span>1. College Days</span><span>↗</span>
+          </a>
+          <a href="${URL_PROGRAMMES_2025_2027}" target="_top" rel="noopener" onclick="navigateTop('${URL_PROGRAMMES_2025_2027}'); return false;" class="btn-obsidian w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between min-h-[42px]">
+            <span>2. Programmes Conducted (2025 – 2027)</span><span>↗</span>
+          </a>
         `;
       } else if (loc.galleryUrl) {
         actionsEl.innerHTML = `
-          <button
-            type="button"
-            onclick="navigateTop('${loc.galleryUrl}')"
-            class="btn-gold w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between cursor-pointer"
-          >
-            <span>${loc.galleryLabel || "Open Memories Page"}</span>
-            <span>↗</span>
-          </button>
+          <a href="${loc.galleryUrl}" target="_top" rel="noopener" class="btn-gold w-full py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between min-h-[42px]">
+            <span>${loc.galleryLabel || "Open Memories Page"}</span><span>↗</span>
+          </a>
         `;
       } else {
         actionsEl.innerHTML = `
@@ -1033,12 +879,7 @@
     function renderPlacesList() {
       const listEl = document.getElementById("placesList");
       const countEl = document.getElementById("placesCountLabel");
-
-      const visibleLocations = LOCATIONS.filter((loc) => {
-        if (activeSemester === "ALL") return true;
-        if (loc.isHub) return true; // Always keep MAC Hub accessible
-        return loc.semester === activeSemester;
-      });
+      const visibleLocations = LOCATIONS.filter((loc) => activeSemester === "ALL" || loc.isHub || loc.semester === activeSemester);
 
       countEl.textContent = `${visibleLocations.length} pins`;
       listEl.innerHTML = "";
@@ -1047,118 +888,106 @@
         const isSelected = loc.id === selectedLocationId;
         const item = document.createElement("button");
         item.type = "button";
-        item.className = `w-full text-left p-2.5 rounded-xl border transition flex items-start justify-between gap-2 cursor-pointer ${
-          isSelected
-            ? "border-[#FFD875] bg-[#291C0E]/90 shadow-md shadow-amber-500/10"
-            : "border-amber-500/15 bg-[#16100B]/70 hover:border-amber-400/45"
+        item.className = `w-full text-left p-3 rounded-xl border transition flex items-start justify-between gap-2 cursor-pointer min-h-[48px] ${
+          isSelected ? "border-[#FFD875] bg-[#291C0E]/90" : "border-amber-500/15 bg-[#16100B]/70 hover:border-amber-400/45"
         }`;
-
-        const tagColor = loc.isHub
-          ? "text-[#FFD875]"
-          : loc.semester === "SEM1"
-          ? "text-[#F3B848]"
-          : "text-[#FFB84D]";
-
         item.innerHTML = `
           <div>
             <div class="text-xs font-bold text-[#F8F2E4] leading-snug">${loc.name}</div>
-            <div class="text-[11px] ${tagColor} mt-0.5">${loc.districtLabel} • ${
-              loc.isHub ? "Center Hub" : loc.semester === "SEM1" ? "Sem 1 OV" : "Sem 2 Visit"
-            }</div>
+            <div class="text-[11px] text-[#E89B2D] mt-0.5">${loc.districtLabel}</div>
           </div>
           <span class="text-xs text-[#FFD875] shrink-0 mt-0.5">${loc.galleryUrl || loc.isHub ? "↗" : "•"}</span>
         `;
-
         item.addEventListener("click", () => {
           selectedLocationId = loc.id;
           updateInspector(loc);
           renderPlacesList();
           map.flyTo(loc.coords, loc.district === "Kozhikode" ? 13 : 11, { duration: 0.7 });
+          if (loc.isHub) openHubModal();
         });
-
         listEl.appendChild(item);
       });
     }
 
     function applySemesterFilter(sem) {
       activeSemester = sem;
-      document.querySelectorAll(".sem-filter-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.sem === sem);
-      });
-
+      document.querySelectorAll(".sem-filter-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.sem === sem));
       markerEntries.forEach(({ loc, marker }) => {
-        const shouldShow = sem === "ALL" || loc.isHub || loc.semester === sem;
-        if (shouldShow) {
-          if (!map.hasLayer(marker)) marker.addTo(map);
-        } else {
-          if (map.hasLayer(marker)) map.removeLayer(marker);
-        }
+        const show = sem === "ALL" || loc.isHub || loc.semester === sem;
+        if (show && !map.hasLayer(marker)) marker.addTo(map);
+        if (!show && map.hasLayer(marker)) map.removeLayer(marker);
       });
-
       renderPlacesList();
     }
 
     function focusDistrict(districtName) {
-      document.querySelectorAll(".district-jump-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.district === districtName);
-      });
-
+      document.querySelectorAll(".district-jump-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.district === districtName));
       if (districtName === "Kozhikode") {
         map.flyTo([11.266, 75.783], 12, { duration: 0.8 });
-        const firstKozhikode = LOCATIONS.find((l) => l.district === "Kozhikode");
-        if (firstKozhikode) {
-          selectedLocationId = firstKozhikode.id;
-          updateInspector(firstKozhikode);
-          renderPlacesList();
-        }
+        const loc = LOCATIONS.find((l) => l.district === "Kozhikode");
+        if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       } else if (districtName === "Idukki") {
         map.flyTo([9.6036, 77.1615], 11, { duration: 0.8 });
-        const kumily = LOCATIONS.find((l) => l.id === "vosard-kumily");
-        if (kumily) {
-          selectedLocationId = kumily.id;
-          updateInspector(kumily);
-          renderPlacesList();
-        }
+        const loc = LOCATIONS.find((l) => l.id === "vosard-kumily");
+        if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       } else if (districtName === "Kottayam") {
         map.flyTo([9.74, 76.66], 10, { duration: 0.8 });
-        const hub = LOCATIONS.find((l) => l.id === "mac-ramapuram");
-        if (hub) {
-          selectedLocationId = hub.id;
-          updateInspector(hub);
-          renderPlacesList();
-        }
+        const loc = LOCATIONS.find((l) => l.id === "mac-ramapuram");
+        if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       }
     }
 
-    // Toggle 2D (Default) <-> 3D Perspective Mode
-    function setup3DToggle() {
+    function toggle3D() {
+      is3DMode = !is3DMode;
+      const mapStage = document.getElementById("mapStage");
       const toggleBtn = document.getElementById("toggle3DBtn");
       const modeLabel = document.getElementById("viewModeLabel");
-      const mapStage = document.getElementById("mapStage");
       const statusPill = document.getElementById("mapStatusPill");
 
-      toggleBtn.addEventListener("click", () => {
-        is3DMode = !is3DMode;
-        mapStage.classList.toggle("mode-3d", is3DMode);
-        toggleBtn.classList.toggle("active", is3DMode);
-        toggleBtn.setAttribute("aria-pressed", String(is3DMode));
+      mapStage.classList.toggle("mode-3d", is3DMode);
+      toggleBtn.classList.toggle("active", is3DMode);
+      toggleBtn.setAttribute("aria-pressed", String(is3DMode));
+      modeLabel.textContent = is3DMode ? "2D View" : "3D View";
+      statusPill.innerHTML = is3DMode
+        ? 'Mode: <strong class="text-[#FFD875]">3D Perspective</strong>'
+        : 'Mode: <strong class="text-[#FFD875]">2D Satellite</strong>';
 
-        if (is3DMode) {
-          modeLabel.textContent = "Back to 2D View";
-          statusPill.innerHTML = 'Mode: <strong class="text-[#FFD875]">3D Perspective</strong> • Pins locked to coordinates';
-        } else {
-          modeLabel.textContent = "Switch to 3D View";
-          statusPill.innerHTML = 'Mode: <strong class="text-[#FFD875]">2D Satellite</strong> • Pins locked to coordinates';
-        }
-
-        // Recalculate Leaflet container bounds after perspective transition
-        setTimeout(() => {
-          map.invalidateSize();
-        }, 680);
-      });
+      setTimeout(() => map.invalidateSize(), 680);
     }
 
-    // Hub Modal Controls
+    function setFullScreenState(active) {
+      isFullScreen = active;
+      const mapStage = document.getElementById("mapStage");
+      const headerLabel = document.getElementById("fsHeaderLabel");
+      const floatingBtn = document.getElementById("fullscreenMapBtn");
+
+      mapStage.classList.toggle("is-fullscreen", isFullScreen);
+      document.body.style.overflow = isFullScreen ? "hidden" : "";
+      headerLabel.textContent = isFullScreen ? "Exit Full Screen" : "Full Screen";
+      floatingBtn.textContent = isFullScreen ? "✕ Exit Full Screen" : "⛶ Full Screen";
+
+      setTimeout(() => map.invalidateSize(), 260);
+    }
+
+    async function toggleFullScreen() {
+      const mapStage = document.getElementById("mapStage");
+      if (!isFullScreen) {
+        setFullScreenState(true);
+        try {
+          if (mapStage.requestFullscreen) await mapStage.requestFullscreen();
+          else if (mapStage.webkitRequestFullscreen) await mapStage.webkitRequestFullscreen();
+        } catch (e) {
+          // CSS fixed overlay fallback remains active inside Google Sites / iOS Safari
+        }
+      } else {
+        setFullScreenState(false);
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) await document.webkitExitFullscreen();
+        } catch (e) {}
+      }
+    }
+
     function openHubModal() {
       const modal = document.getElementById("hubModal");
       modal.classList.remove("hidden");
@@ -1173,29 +1002,41 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       initMap();
-      setup3DToggle();
 
-      // Semester filter buttons
+      document.getElementById("toggle3DBtn").addEventListener("click", toggle3D);
+      document.getElementById("mapFloating3DBtn").addEventListener("click", toggle3D);
+      document.getElementById("fullscreenHeaderBtn").addEventListener("click", toggleFullScreen);
+      document.getElementById("fullscreenMapBtn").addEventListener("click", toggleFullScreen);
+
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && isFullScreen) setFullScreenState(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (isFullScreen) toggleFullScreen();
+          closeHubModal();
+        }
+      });
+
       document.querySelectorAll(".sem-filter-btn").forEach((btn) => {
         btn.addEventListener("click", () => applySemesterFilter(btn.dataset.sem));
       });
-
-      // District quick-jump buttons
       document.querySelectorAll(".district-jump-btn").forEach((btn) => {
         btn.addEventListener("click", () => focusDistrict(btn.dataset.district));
       });
-
-      // Reset map button
       document.getElementById("resetViewBtn").addEventListener("click", () => {
         document.querySelectorAll(".district-jump-btn").forEach((b) => b.classList.remove("active"));
         applySemesterFilter("ALL");
         map.flyTo([10.35, 76.55], 8, { duration: 0.75 });
       });
 
-      // Close modal button & backdrop click
       document.getElementById("closeHubModalBtn").addEventListener("click", closeHubModal);
       document.getElementById("hubModal").addEventListener("click", (e) => {
         if (e.target.id === "hubModal") closeHubModal();
+      });
+
+      window.addEventListener("resize", () => {
+        if (map) map.invalidateSize();
       });
     });
   </script>
