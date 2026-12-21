@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
+  <!-- TopoJSON Client (for exact 14 Kerala districts + clean outer state border) -->
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
   <style>
     :root {
       --bg-obsidian: #090807;
@@ -55,7 +58,6 @@
         var(--bg-obsidian);
     }
 
-    /* Hide scrollbars on horizontal mobile chip bars */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -64,11 +66,11 @@
       scrollbar-width: none;
     }
 
-    /* Responsive Map Stage (Smartphone + Desktop) */
+    /* Responsive Map Stage (Phones + Tablets + PC Screens) */
     .map-stage-wrapper {
       position: relative;
       width: 100%;
-      height: clamp(380px, 58dvh, 620px);
+      height: clamp(410px, 64dvh, 560px);
       perspective: 1350px;
       overflow: hidden;
       border-radius: 1rem;
@@ -80,13 +82,19 @@
       transition: border-radius 0.25s ease;
     }
 
-    @media (min-width: 1024px) {
+    @media (min-width: 768px) {
       .map-stage-wrapper {
-        height: 620px;
+        height: clamp(480px, 66dvh, 620px);
       }
     }
 
-    /* Full Screen Overlay Mode (Works on Phones, Desktop & Google Sites Iframes) */
+    @media (min-width: 1024px) {
+      .map-stage-wrapper {
+        height: min(690px, 76vh);
+      }
+    }
+
+    /* Full Screen Overlay Mode */
     .map-stage-wrapper.is-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -122,7 +130,7 @@
     }
 
     .map-stage-wrapper.satellite-graded .leaflet-tile-pane {
-      filter: brightness(0.78) contrast(1.14) saturate(0.88) sepia(0.22) hue-rotate(-8deg);
+      filter: brightness(0.74) contrast(1.14) saturate(0.84) sepia(0.20) hue-rotate(-8deg);
     }
 
     .map-vignette {
@@ -131,6 +139,58 @@
       inset: 0;
       z-index: 410;
       box-shadow: inset 0 0 55px rgba(9, 8, 7, 0.85);
+    }
+
+    /* Subtle District Labels (only fade in when zoomed in) */
+    .district-name-marker {
+      background: transparent !important;
+      border: none !important;
+      pointer-events: none !important;
+    }
+
+    .district-name-text {
+      transform: translate(-50%, -50%);
+      font-family: 'Inter', sans-serif;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 768px) {
+      .district-name-text {
+        font-size: 11px;
+      }
+    }
+
+    .district-name-text.visited {
+      color: rgba(255, 224, 138, 0.78);
+    }
+
+    .district-name-text.unvisited {
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    #keralaMap.show-district-labels .district-name-text.visited {
+      opacity: 0.75;
+    }
+
+    #keralaMap.show-district-labels .district-name-text.unvisited {
+      opacity: 0.45;
+    }
+
+    #keralaMap.show-district-labels-strong .district-name-text.visited {
+      opacity: 0.88;
+    }
+
+    #keralaMap.show-district-labels-strong .district-name-text.unvisited {
+      opacity: 0.62;
     }
 
     /* Coordinate-locked Custom Pins */
@@ -155,21 +215,29 @@
     }
 
     .pin-head {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 9999px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 10px;
+      font-size: 9px;
       border: 2px solid var(--gold-bright);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 216, 117, 0.45);
     }
 
+    @media (min-width: 640px) {
+      .pin-head {
+        width: 28px;
+        height: 28px;
+        font-size: 10px;
+      }
+    }
+
     .pin-stem {
       width: 3px;
-      height: 10px;
+      height: 9px;
       background: linear-gradient(to bottom, var(--gold-bright), var(--gold-deep));
       border-radius: 0 0 4px 4px;
       margin-top: -1px;
@@ -195,17 +263,24 @@
 
     /* Hub Pin (MAC Ramapuram) */
     .pin-hub .pin-head {
-      width: 38px;
-      height: 38px;
+      width: 34px;
+      height: 34px;
       background: linear-gradient(145deg, #FFF0B8 0%, #FFD875 35%, #E89B2D 75%, #8A4512 100%);
       color: #140D06;
       border: 2.5px solid #FFF5D6;
       animation: hubPulse 2.4s infinite ease-in-out;
     }
 
+    @media (min-width: 640px) {
+      .pin-hub .pin-head {
+        width: 38px;
+        height: 38px;
+      }
+    }
+
     .pin-hub .pin-stem {
       width: 4px;
-      height: 14px;
+      height: 13px;
     }
 
     .pin-sem1 .pin-head {
@@ -222,15 +297,22 @@
 
     .pin-label {
       margin-top: 3px;
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 9999px;
       background: rgba(9, 8, 7, 0.9);
       border: 1px solid rgba(255, 216, 117, 0.35);
       color: #F8F2E4;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 600;
       white-space: nowrap;
       pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .pin-label {
+        padding: 2px 7px;
+        font-size: 10px;
+      }
     }
 
     .pin-hub .pin-label {
@@ -293,16 +375,26 @@
       color: #FFD875 !important;
       border-color: rgba(232, 155, 45, 0.4) !important;
     }
+
+    .leaflet-control-attribution {
+      background: rgba(9, 8, 7, 0.72) !important;
+      color: #9E8E72 !important;
+      font-size: 9px !important;
+    }
+
+    .leaflet-control-attribution a {
+      color: #C7B89B !important;
+    }
   </style>
 </head>
 <body class="adholokam-bg min-h-screen flex flex-col">
 
   <!-- TOP HEADER -->
   <header class="w-full border-b border-amber-500/25 bg-[#090807]/95 backdrop-blur-md sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#FFD875] via-[#E89B2D] to-[#8A4512] p-[1.5px]">
-          <div class="w-full h-full rounded-[10px] bg-[#0B0806] flex items-center justify-center font-display font-extrabold text-[#FFD875] text-xs sm:text-sm">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-[#FFD875] via-[#E89B2D] to-[#8A4512] p-[1.5px]">
+          <div class="w-full h-full rounded-[10px] bg-[#0B0806] flex items-center justify-center font-display font-extrabold text-[#FFD875] text-[11px] sm:text-sm">
             MAC
           </div>
         </div>
@@ -310,7 +402,7 @@
           <h1 class="font-display text-sm sm:text-xl font-bold tracking-wide bg-gradient-to-r from-[#FFF0B8] via-[#FFD875] to-[#E89B2D] bg-clip-text text-transparent truncate">
             MAC ADHOLOKAM — MSW MAP
           </h1>
-          <p class="text-[11px] sm:text-xs text-[#C7B89B] truncate">
+          <p class="text-[10px] sm:text-xs text-[#C7B89B] truncate">
             2025–2027 Batch • Kerala Field &amp; Observation Visits
           </p>
         </div>
@@ -321,7 +413,7 @@
         <button
           id="toggle3DBtn"
           type="button"
-          class="btn-obsidian px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[38px]"
+          class="btn-obsidian px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[36px]"
           aria-pressed="false"
         >
           <span class="inline-block w-2 h-2 rounded-full bg-[#FFD875]"></span>
@@ -331,7 +423,7 @@
         <button
           id="fullscreenHeaderBtn"
           type="button"
-          class="btn-gold px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer min-h-[38px]"
+          class="btn-gold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer min-h-[36px]"
         >
           <span id="fsHeaderIcon">⛶</span>
           <span id="fsHeaderLabel">Full Screen</span>
@@ -340,7 +432,7 @@
         <button
           id="resetViewBtn"
           type="button"
-          class="btn-obsidian px-3 py-2 rounded-xl text-xs font-medium cursor-pointer min-h-[38px]"
+          class="btn-obsidian px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-medium cursor-pointer min-h-[36px]"
         >
           Reset
         </button>
@@ -349,34 +441,34 @@
   </header>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col gap-3.5 sm:gap-4">
 
     <!-- Mobile-Scrollable Semester & District Quick-Jump Bar -->
-    <section class="rounded-2xl border border-amber-500/25 bg-[#120D09]/90 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <span class="text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Filter:</span>
-        <button type="button" data-sem="ALL" class="sem-filter-btn btn-obsidian active shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
+    <section class="rounded-2xl border border-amber-500/25 bg-[#120D09]/90 p-2.5 sm:p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Filter:</span>
+        <button type="button" data-sem="ALL" class="sem-filter-btn btn-obsidian active shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer min-h-[32px]">
           All (11)
         </button>
-        <button type="button" data-sem="SEM1" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
+        <button type="button" data-sem="SEM1" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer min-h-[32px]">
           Sem 1 OV (5)
         </button>
-        <button type="button" data-sem="SEM2" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer min-h-[34px]">
+        <button type="button" data-sem="SEM2" class="sem-filter-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer min-h-[32px]">
           Sem 2 Visits (5)
         </button>
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <span class="text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Districts:</span>
-        <button type="button" data-district="Kottayam" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <span class="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#C7B89B] font-semibold shrink-0">Visited:</span>
+        <button type="button" data-district="Kottayam" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[32px]">
           <span class="w-2 h-2 rounded-full bg-[#FFD875]"></span>
           Kottayam (Hub)
         </button>
-        <button type="button" data-district="Idukki" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
+        <button type="button" data-district="Idukki" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[32px]">
           <span class="w-2 h-2 rounded-full bg-[#E89B2D]"></span>
           Idukki (Kumily)
         </button>
-        <button type="button" data-district="Kozhikode" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[34px]">
+        <button type="button" data-district="Kozhikode" class="district-jump-btn btn-obsidian shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer min-h-[32px]">
           <span class="w-2 h-2 rounded-full bg-[#FFB84D]"></span>
           Kozhikode
         </button>
@@ -394,20 +486,44 @@
           </div>
           <div class="map-vignette"></div>
 
-          <!-- Top-Left Compact Legend (Collapsible on Small Phones) -->
-          <div class="absolute top-2.5 left-2.5 z-[420] rounded-xl bg-[#0D0A07]/90 border border-amber-500/35 px-2.5 py-2 text-[10px] sm:text-[11px] backdrop-blur-md shadow-xl max-w-[190px] sm:max-w-none">
-            <div class="font-display font-bold text-[#FFD875] tracking-wider uppercase mb-1">Legend</div>
-            <div class="flex items-center gap-1.5 mb-1">
-              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#FFF0B8] to-[#E89B2D] border border-white/80 shrink-0"></span>
-              <span class="truncate">MAC Ramapuram (Hub)</span>
-            </div>
-            <div class="flex items-center gap-1.5 mb-1">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#1C140C] border-2 border-[#F3B848] shrink-0"></span>
-              <span class="truncate">Sem 1 Observation Visit</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#2A180B] border-2 border-[#E89B2D] shrink-0"></span>
-              <span class="truncate">Sem 2 Kozhikode Visit</span>
+          <!-- Top-Left Legend (Collapsible on Mobile so screen stays uncluttered) -->
+          <div class="absolute top-2.5 left-2.5 z-[420] flex flex-col items-start gap-1.5">
+            <button
+              id="legendToggleBtn"
+              type="button"
+              class="sm:hidden btn-obsidian px-2.5 py-1.5 rounded-lg text-[10px] font-bold text-[#FFD875] tracking-wider uppercase cursor-pointer shadow-lg"
+            >
+              Legend ▾
+            </button>
+
+            <div id="legendBox" class="hidden sm:block rounded-xl bg-[#0D0A07]/90 border border-amber-500/35 px-2.5 py-2 text-[10px] sm:text-[11px] backdrop-blur-md shadow-xl max-w-[195px] sm:max-w-none">
+              <div class="font-display font-bold text-[#FFD875] tracking-wider uppercase mb-1">Legend</div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#FFF0B8] to-[#E89B2D] border border-white/80 shrink-0"></span>
+                <span class="truncate">MAC Ramapuram (Hub)</span>
+              </div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#1C140C] border-2 border-[#F3B848] shrink-0"></span>
+                <span class="truncate">Sem 1 Observation Visit</span>
+              </div>
+              <div class="flex items-center gap-1.5 mb-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2A180B] border-2 border-[#E89B2D] shrink-0"></span>
+                <span class="truncate">Sem 2 Kozhikode Visit</span>
+              </div>
+              <div class="border-t border-amber-500/20 pt-1.5 flex flex-col gap-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-0.5 bg-[#FFD875] shrink-0"></span>
+                  <span class="truncate text-[#FFE7A3]">Visited District</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-0.5 bg-white/40 shrink-0"></span>
+                  <span class="truncate text-white/65">Not Visited District</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 border-t-2 border-dotted border-[#FFF8E7]/85 shrink-0"></span>
+                  <span class="truncate text-white/80">Kerala State Border</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -436,8 +552,8 @@
         </div>
       </div>
 
-      <!-- DETAILS & VISITED LOCATIONS PANEL -->
-      <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- DETAILS & VISITED LOCATIONS PANEL (Sticky on PC) -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-20 flex flex-col gap-4">
 
         <!-- Active Pin Details Card -->
         <div id="inspectorCard" class="rounded-2xl border border-amber-500/35 bg-[#130E0A]/95 p-4 sm:p-5 shadow-2xl">
@@ -460,7 +576,6 @@
             Our central campus hub in Ramapuram, Kottayam. Select an option below to explore College Days or Programmes Conducted between 2025 – 2027.
           </p>
 
-          <!-- Direct Top-Level Links (Works cleanly in Google Sites & Mobile) -->
           <div id="inspectorActions" class="mt-4 flex flex-col gap-2.5">
             <a
               href="https://sites.google.com/view/macadholokam/memories/college-days"
@@ -493,7 +608,7 @@
             </h3>
             <span id="placesCountLabel" class="text-[11px] text-[#C7B89B]">11 pins</span>
           </div>
-          <div id="placesList" class="flex flex-col gap-2 max-h-[320px] overflow-y-auto pr-1"></div>
+          <div id="placesList" class="flex flex-col gap-2 max-h-[280px] lg:max-h-[300px] overflow-y-auto pr-1"></div>
         </div>
       </aside>
     </div>
@@ -559,6 +674,9 @@
     const URL_PROGRAMMES_2025_2027 = "https://sites.google.com/view/macadholokam/memories/programmes";
     const URL_KUMALY_MEMORIES = "https://sites.google.com/view/macadholokam/memories/kumaly";
     const URL_KOZHIKODE_MEMORIES = "https://sites.google.com/view/macadholokam/memories/kozhikode";
+
+    const VISITED_DISTRICTS = new Set(["kottayam", "idukki", "kozhikode", "calicut"]);
+    const KERALA_BOUNDS = [[8.18, 74.82], [12.82, 77.45]];
 
     function navigateTop(url) {
       try {
@@ -723,25 +841,33 @@
       }
     ];
 
-    const VISITED_DISTRICT_POLYGONS = [
-      {
-        district: "Kozhikode",
-        color: "#FFD875",
-        fillColor: "#E89B2D",
-        coords: [[11.63, 75.56], [11.67, 75.86], [11.49, 76.02], [11.24, 75.94], [11.15, 75.77], [11.34, 75.63]]
-      },
-      {
-        district: "Kottayam",
-        color: "#FFD875",
-        fillColor: "#FFD875",
-        coords: [[9.87, 76.47], [9.86, 76.86], [9.56, 76.88], [9.45, 76.55], [9.62, 76.39]]
-      },
-      {
-        district: "Idukki",
-        color: "#E89B2D",
-        fillColor: "#E89B2D",
-        coords: [[10.22, 76.88], [10.16, 77.26], [9.53, 77.25], [9.48, 76.92], [9.85, 76.85]]
-      }
+    // Fallback approximate Kerala outer border if TopoJSON CDN is unavailable
+    const FALLBACK_KERALA_OUTLINE = [
+      [12.78, 74.88], [12.66, 75.08], [12.46, 75.34], [12.18, 75.66], [11.98, 75.95],
+      [11.79, 76.26], [11.55, 76.44], [11.35, 76.50], [11.12, 76.78], [10.85, 76.86],
+      [10.55, 76.88], [10.28, 77.12], [10.12, 77.26], [9.82, 77.22], [9.52, 77.24],
+      [9.22, 77.18], [8.96, 77.19], [8.64, 77.18], [8.31, 77.08], [8.18, 77.01],
+      [8.48, 76.92], [8.88, 76.58], [9.25, 76.43], [9.50, 76.33], [9.98, 76.24],
+      [10.45, 76.09], [10.82, 75.92], [11.25, 75.76], [11.75, 75.48], [12.15, 75.18],
+      [12.50, 74.98], [12.78, 74.88]
+    ];
+
+    // Fallback 14 district label anchors (used only if GeoJSON fails)
+    const DISTRICT_LABEL_FALLBACKS = [
+      { name: "Kasaragod", coords: [12.50, 75.06] },
+      { name: "Kannur", coords: [11.98, 75.48] },
+      { name: "Wayanad", coords: [11.68, 76.13] },
+      { name: "Kozhikode", coords: [11.42, 75.82] },
+      { name: "Malappuram", coords: [11.10, 76.16] },
+      { name: "Palakkad", coords: [10.78, 76.65] },
+      { name: "Thrissur", coords: [10.48, 76.28] },
+      { name: "Ernakulam", coords: [10.02, 76.48] },
+      { name: "Idukki", coords: [9.85, 77.02] },
+      { name: "Kottayam", coords: [9.64, 76.62] },
+      { name: "Alappuzha", coords: [9.44, 76.38] },
+      { name: "Pathanamthitta", coords: [9.27, 76.84] },
+      { name: "Kollam", coords: [8.95, 76.78] },
+      { name: "Thiruvananthapuram", coords: [8.55, 77.02] }
     ];
 
     let map;
@@ -751,14 +877,190 @@
     let selectedLocationId = "mac-ramapuram";
     const markerEntries = [];
 
+    function extractDistrictName(props = {}) {
+      const raw =
+        props.district ||
+        props.DISTRICT ||
+        props.DTNAME ||
+        props.dtname ||
+        props.Name ||
+        props.name ||
+        props.NAME ||
+        props.DIST_NAME ||
+        "";
+      return String(raw).trim();
+    }
+
+    function isVisitedDistrict(name) {
+      return VISITED_DISTRICTS.has(String(name || "").trim().toLowerCase());
+    }
+
+    function addDistrictLabel(name, latlng) {
+      if (!name || !latlng) return;
+      const visited = isVisitedDistrict(name);
+      const labelIcon = L.divIcon({
+        className: "district-name-marker",
+        html: `<div class="district-name-text ${visited ? "visited" : "unvisited"}">${name}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+      L.marker(latlng, {
+        icon: labelIcon,
+        interactive: false,
+        keyboard: false,
+        pane: "districtLabelsPane"
+      }).addTo(map);
+    }
+
+    function renderDistrictGeoJSON(geojson) {
+      const visitedLayers = [];
+
+      const districtLayer = L.geoJSON(geojson, {
+        pane: "districtsPane",
+        style: (feature) => {
+          const name = extractDistrictName(feature.properties);
+          const visited = isVisitedDistrict(name);
+          if (visited) {
+            return {
+              color: "#FFD875",
+              weight: 2.2,
+              opacity: 0.92,
+              fillColor: "#E89B2D",
+              fillOpacity: 0.16
+            };
+          }
+          return {
+            color: "rgba(255, 255, 255, 0.36)",
+            weight: 1.15,
+            opacity: 0.65,
+            fillColor: "#FFFFFF",
+            fillOpacity: 0.04
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const name = extractDistrictName(feature.properties);
+          const visited = isVisitedDistrict(name);
+
+          if (visited) visitedLayers.push(layer);
+
+          // Place subtle district name label at the district's center
+          const center = layer.getBounds().getCenter();
+          addDistrictLabel(name, center);
+
+          layer.on("mouseover", () => {
+            layer.setStyle(
+              visited
+                ? { weight: 2.8, fillOpacity: 0.24 }
+                : { color: "rgba(255, 255, 255, 0.6)", fillOpacity: 0.09 }
+            );
+          });
+
+          layer.on("mouseout", () => {
+            districtLayer.resetStyle(layer);
+            visitedLayers.forEach((vl) => vl.bringToFront());
+          });
+
+          if (visited) {
+            layer.on("click", () => {
+              const lower = name.toLowerCase();
+              if (lower.includes("kottayam")) focusDistrict("Kottayam");
+              else if (lower.includes("idukki")) focusDistrict("Idukki");
+              else if (lower.includes("kozhikode") || lower.includes("calicut")) focusDistrict("Kozhikode");
+            });
+          }
+        }
+      }).addTo(map);
+
+      // Keep golden visited borders sharply above dim-white unvisited borders
+      visitedLayers.forEach((vl) => vl.bringToFront());
+    }
+
+    function renderKeralaOuterBorder(geojsonOrCoords, isGeoJSON = false) {
+      const borderStyle = {
+        pane: "keralaBorderPane",
+        color: "#FFF8E7",
+        weight: 2.4,
+        opacity: 0.85,
+        dashArray: "2 7",
+        lineCap: "round",
+        lineJoin: "round",
+        fill: false,
+        interactive: false
+      };
+
+      if (isGeoJSON) {
+        L.geoJSON(geojsonOrCoords, { style: () => borderStyle, interactive: false }).addTo(map);
+      } else {
+        L.polyline(geojsonOrCoords, borderStyle).addTo(map);
+      }
+    }
+
+    async function loadKeralaBoundaries() {
+      // 1. Primary: TopoJSON gives exact 14 districts + exact clean outer state border
+      try {
+        const res = await fetch("https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@ef25ebc/topojson/states/kerala.json");
+        if (!res.ok) throw new Error("TopoJSON fetch failed");
+        const topo = await res.json();
+        const objKey = Object.keys(topo.objects)[0];
+        const districtFeatures = topojson.feature(topo, topo.objects[objKey]);
+        const outerStateMesh = topojson.mesh(topo, topo.objects[objKey], (a, b) => a === b);
+
+        renderDistrictGeoJSON(districtFeatures);
+        renderKeralaOuterBorder(outerStateMesh, true);
+        return;
+      } catch (err) {
+        // Fall through to GeoJSON backup
+      }
+
+      // 2. Secondary Backup: GeoJSON districts + clean dotted Kerala outline
+      try {
+        const res = await fetch("https://cdn.jsdelivr.net/gh/geohacker/kerala@master/geojsons/district.geojson");
+        if (!res.ok) throw new Error("GeoJSON backup failed");
+        const geojson = await res.json();
+        renderDistrictGeoJSON(geojson);
+        renderKeralaOuterBorder(FALLBACK_KERALA_OUTLINE, false);
+        return;
+      } catch (err) {
+        // 3. Offline fallback: Dotted Kerala outline + labels
+        renderKeralaOuterBorder(FALLBACK_KERALA_OUTLINE, false);
+        DISTRICT_LABEL_FALLBACKS.forEach((d) => addDistrictLabel(d.name, d.coords));
+      }
+    }
+
+    function updateDistrictLabelVisibility() {
+      const mapEl = document.getElementById("keralaMap");
+      const z = map.getZoom();
+      mapEl.classList.toggle("show-district-labels", z >= 8.5);
+      mapEl.classList.toggle("show-district-labels-strong", z >= 10);
+    }
+
+    function fitKeralaView(animate = true) {
+      const pad = window.innerWidth < 640 ? [18, 18] : [26, 26];
+      map.fitBounds(KERALA_BOUNDS, { padding: pad, animate, duration: 0.75 });
+    }
+
     function initMap() {
       map = L.map("keralaMap", {
-        center: [10.35, 76.55],
-        zoom: 8,
-        minZoom: 7,
+        center: [10.45, 76.35],
+        zoom: 7.5,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5,
+        minZoom: 6.5,
         maxZoom: 17,
         zoomControl: true
       });
+
+      // Custom panes for crisp layering order
+      map.createPane("districtsPane");
+      map.getPane("districtsPane").style.zIndex = 360;
+
+      map.createPane("keralaBorderPane");
+      map.getPane("keralaBorderPane").style.zIndex = 380;
+      map.getPane("keralaBorderPane").style.pointerEvents = "none";
+
+      map.createPane("districtLabelsPane");
+      map.getPane("districtLabelsPane").style.zIndex = 390;
+      map.getPane("districtLabelsPane").style.pointerEvents = "none";
 
       const satelliteLayer = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -776,27 +1078,22 @@
 
       satelliteLayer.addTo(map);
 
-      VISITED_DISTRICT_POLYGONS.forEach((poly) => {
-        const layer = L.polygon(poly.coords, {
-          color: poly.color,
-          weight: 1.8,
-          opacity: 0.72,
-          dashArray: "5 4",
-          fillColor: poly.fillColor,
-          fillOpacity: 0.14
-        }).addTo(map);
+      // Fit full Kerala cleanly for both phone & PC screens
+      fitKeralaView(false);
 
-        layer.on("click", () => focusDistrict(poly.district));
-      });
+      // Load all 14 districts + visited gold / unvisited dim white + dotted Kerala border
+      loadKeralaBoundaries();
 
+      // Subtle route connectors
       L.polyline([
         [9.8058, 76.6256], [9.7495, 76.7265], [9.7082, 76.6836], [9.6712, 76.5576], [9.6036, 77.1615]
-      ], { color: "#FFD875", weight: 2, opacity: 0.45, dashArray: "6 8" }).addTo(map);
+      ], { color: "#FFD875", weight: 1.8, opacity: 0.42, dashArray: "6 8" }).addTo(map);
 
       L.polyline([
         [11.2810, 75.7890], [11.2735, 75.8025], [11.2650, 75.7685], [11.2588, 75.7804], [11.2515, 75.7745]
-      ], { color: "#E89B2D", weight: 2, opacity: 0.55, dashArray: "4 6" }).addTo(map);
+      ], { color: "#E89B2D", weight: 1.8, opacity: 0.5, dashArray: "4 6" }).addTo(map);
 
+      // Pins
       LOCATIONS.forEach((loc, idx) => {
         const extraClass = loc.isHub ? "pin-hub" : loc.semester === "SEM1" ? "pin-sem1" : "pin-sem2";
         const badgeContent = loc.isHub ? "MAC" : (idx < 6 ? `S1-${idx}` : `S2-${idx - 5}`);
@@ -823,6 +1120,9 @@
         marker.on("click", () => handleLocationClick(loc));
         markerEntries.push({ loc, marker });
       });
+
+      map.on("zoomend", updateDistrictLabelVisibility);
+      updateDistrictLabelVisibility();
 
       renderPlacesList();
       updateInspector(LOCATIONS[0]);
@@ -862,7 +1162,7 @@
         `;
       } else if (loc.galleryUrl) {
         actionsEl.innerHTML = `
-          <a href="${loc.galleryUrl}" target="_top" rel="noopener" class="btn-gold w-full py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between min-h-[42px]">
+          <a href="${loc.galleryUrl}" target="_top" rel="noopener" onclick="navigateTop('${loc.galleryUrl}'); return false;" class="btn-gold w-full py-3 px-4 rounded-xl text-xs sm:text-sm flex items-center justify-between min-h-[42px]">
             <span>${loc.galleryLabel || "Open Memories Page"}</span><span>↗</span>
           </a>
         `;
@@ -923,15 +1223,15 @@
     function focusDistrict(districtName) {
       document.querySelectorAll(".district-jump-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.district === districtName));
       if (districtName === "Kozhikode") {
-        map.flyTo([11.266, 75.783], 12, { duration: 0.8 });
+        map.flyTo([11.266, 75.783], 11.5, { duration: 0.8 });
         const loc = LOCATIONS.find((l) => l.district === "Kozhikode");
         if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       } else if (districtName === "Idukki") {
-        map.flyTo([9.6036, 77.1615], 11, { duration: 0.8 });
+        map.flyTo([9.75, 77.05], 10, { duration: 0.8 });
         const loc = LOCATIONS.find((l) => l.id === "vosard-kumily");
         if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       } else if (districtName === "Kottayam") {
-        map.flyTo([9.74, 76.66], 10, { duration: 0.8 });
+        map.flyTo([9.72, 76.64], 10.5, { duration: 0.8 });
         const loc = LOCATIONS.find((l) => l.id === "mac-ramapuram");
         if (loc) { selectedLocationId = loc.id; updateInspector(loc); renderPlacesList(); }
       }
@@ -1003,6 +1303,16 @@
     document.addEventListener("DOMContentLoaded", () => {
       initMap();
 
+      // Mobile collapsible legend toggle
+      const legendBtn = document.getElementById("legendToggleBtn");
+      const legendBox = document.getElementById("legendBox");
+      if (legendBtn && legendBox) {
+        legendBtn.addEventListener("click", () => {
+          const isHidden = legendBox.classList.toggle("hidden");
+          legendBtn.textContent = isHidden ? "Legend ▾" : "Legend ▴";
+        });
+      }
+
       document.getElementById("toggle3DBtn").addEventListener("click", toggle3D);
       document.getElementById("mapFloating3DBtn").addEventListener("click", toggle3D);
       document.getElementById("fullscreenHeaderBtn").addEventListener("click", toggleFullScreen);
@@ -1027,7 +1337,7 @@
       document.getElementById("resetViewBtn").addEventListener("click", () => {
         document.querySelectorAll(".district-jump-btn").forEach((b) => b.classList.remove("active"));
         applySemesterFilter("ALL");
-        map.flyTo([10.35, 76.55], 8, { duration: 0.75 });
+        fitKeralaView(true);
       });
 
       document.getElementById("closeHubModalBtn").addEventListener("click", closeHubModal);
